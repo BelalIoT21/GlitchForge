@@ -1,4 +1,5 @@
-import { useState, useCallback, useRef, useEffect, type FormEvent } from 'react'
+import { useState, useCallback, type FormEvent } from 'react'
+import OwnershipVerifyModal from './OwnershipVerifyModal'
 
 interface ScanInputProps {
   onSubmit: (url: string, scanTypes: string[], cookies?: Record<string, string>, crawl?: boolean) => void
@@ -6,30 +7,12 @@ interface ScanInputProps {
 }
 
 const ALL_TYPES = ['sql', 'xss', 'csrf']
-const SECURITY_LEVELS = ['low', 'medium', 'high', 'impossible']
 
 export default function ScanInput({ onSubmit, loading }: ScanInputProps) {
   const [url, setUrl] = useState('')
   const [scanTypes, setScanTypes] = useState<string[]>(ALL_TYPES)
-  const [showAdvanced, setShowAdvanced] = useState(false)
-  const [phpSessionId, setPhpSessionId] = useState('')
-  const [securityLevel, setSecurityLevel] = useState('low')
   const [crawl, setCrawl] = useState(false)
-  
-  // Custom Dropdown State
-  const [isOpen, setIsOpen] = useState(false)
-  const dropdownRef = useRef<HTMLDivElement>(null)
-
-  // Close dropdown when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [])
+  const [pendingVerifyUrl, setPendingVerifyUrl] = useState<string | null>(null)
 
   const toggleType = (type: string) => {
     setScanTypes(prev =>
@@ -37,15 +20,19 @@ export default function ScanInput({ onSubmit, loading }: ScanInputProps) {
     )
   }
 
+  const doSubmit = useCallback((targetUrl: string, cookies?: Record<string, string>) => {
+    onSubmit(targetUrl, scanTypes, cookies, crawl)
+  }, [scanTypes, crawl, onSubmit])
+
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
-    if (!url.trim() || scanTypes.length === 0) return
-    const cookies = phpSessionId.trim()
-      ? { PHPSESSID: phpSessionId.trim(), security: securityLevel }
-      : undefined
-    onSubmit(url.trim(), scanTypes, cookies, crawl)
+    const targetUrl = url.trim()
+    if (!targetUrl || scanTypes.length === 0) return
+    // Ownership status (and any session cookie / security level needed to
+    // scan behind a login) is resolved inside the modal itself.
+    setPendingVerifyUrl(targetUrl)
   }
-  
+
   const handleMouseMove = useCallback((e: React.MouseEvent<HTMLFormElement>) => {
     const rect = e.currentTarget.getBoundingClientRect()
     const x = ((e.clientX - rect.left) / rect.width) * 100
@@ -55,6 +42,7 @@ export default function ScanInput({ onSubmit, loading }: ScanInputProps) {
   }, [])
 
   return (
+    <>
     <form className="gf-scan" onSubmit={handleSubmit} onMouseMove={handleMouseMove}>
       <div className="gf-scan-row">
         <input
@@ -118,66 +106,29 @@ export default function ScanInput({ onSubmit, loading }: ScanInputProps) {
             </button>
           </div>
         </div>
-
-        <button
-          type="button"
-          className={`gf-chip ${showAdvanced ? 'active' : ''}`}
-          onClick={() => setShowAdvanced(!showAdvanced)}
-          disabled={loading}
-        >
-          {showAdvanced ? 'Hide' : 'Show'} Auth Options
-        </button>
       </div>
 
-      {showAdvanced && (
-        <div className="gf-scan-advanced">
-          <div className="gf-scan-auth-row">
-            <div className="gf-scan-auth-field">
-              <label htmlFor="phpsessid">PHPSESSID Cookie</label>
-              <input
-                id="phpsessid"
-                type="text"
-                className="gf-scan-auth-input"
-                placeholder="e.g. f309cc067520e7d8f6de2320f5726cf3"
-                value={phpSessionId}
-                onChange={e => setPhpSessionId(e.target.value)}
-                disabled={loading}
-              />
-            </div>
-
-            <div className="gf-scan-auth-field" ref={dropdownRef}>
-              <label>Security Level</label>
-              <div className="gf-custom-select-container">
-                {/* Trigger stays as a div styled like the original select */}
-                <div 
-                  className={`gf-scan-auth-select ${isOpen ? 'active' : ''}`} 
-                  onClick={() => !loading && setIsOpen(!isOpen)}
-                >
-                  {securityLevel}
-                </div>
-                
-                {/* Custom List of Items */}
-                {isOpen && (
-                  <div className="gf-custom-dropdown-list">
-                    {SECURITY_LEVELS.map((level) => (
-                      <div 
-                        key={level}
-                        className={`gf-custom-dropdown-item ${securityLevel === level ? 'selected' : ''}`}
-                        onClick={() => {
-                          setSecurityLevel(level);
-                          setIsOpen(false);
-                        }}
-                      >
-                        {level}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <div className="gf-scan-disclaimer">
+        <span className="gf-scan-disclaimer-icon">&#9888;</span>
+        <span>
+          Pentest validation performs <strong>real exploitation</strong> to prove findings
+          (e.g. it may submit forms or change data), not just passive detection.
+          Only scan applications you own or have explicit permission to test.
+        </span>
+      </div>
     </form>
+
+    {pendingVerifyUrl && (
+      <OwnershipVerifyModal
+        url={pendingVerifyUrl}
+        onVerified={(cookies) => {
+          const target = pendingVerifyUrl
+          setPendingVerifyUrl(null)
+          doSubmit(target, cookies)
+        }}
+        onCancel={() => setPendingVerifyUrl(null)}
+      />
+    )}
+    </>
   )
 }

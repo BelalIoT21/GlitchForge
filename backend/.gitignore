@@ -39,6 +39,9 @@ data/raw/*.csv
 *.h5
 *.npy
 
+# Local dev-only state (domain ownership verification store)
+data/*.db
+
 # Models (too large)
 models/*.pkl
 models/*.h5

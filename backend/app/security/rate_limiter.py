@@ -45,6 +45,22 @@ class RateLimiter:
             '/api/quick-scan': {'requests': 20, 'window': 60},   # 20 quick scans per minute
             '/health': {'requests': 60, 'window': 60},           # 60 health checks per minute
             '/api/status': {'requests': 60, 'window': 60},       # 60 status checks per minute
+            '/api/metrics': {'requests': 60, 'window': 60},      # 60 metrics reads per minute
+            # Ownership endpoints make real outbound HTTP/DNS calls to
+            # whatever hostname is requested - tighter limits than the
+            # generic IP default to prevent using this server as a
+            # free request/DNS-lookup proxy against arbitrary hosts.
+            '/api/ownership/challenge': {'requests': 15, 'window': 60},
+            '/api/ownership/verify': {'requests': 15, 'window': 60},
+            '/api/ownership/status': {'requests': 30, 'window': 60},
+            # Tight limits on auth endpoints - brute force / credential
+            # stuffing protection. Login is the tightest since it's the
+            # one an attacker would hammer with guessed passwords.
+            '/api/auth/signup': {'requests': 5, 'window': 60},
+            '/api/auth/login': {'requests': 10, 'window': 60},
+            '/api/auth/me': {'requests': 30, 'window': 60},
+            '/api/billing/checkout': {'requests': 10, 'window': 60},
+            '/api/billing/webhook': {'requests': 100, 'window': 60},
         }
 
     def _cleanup_old_requests(self, requests: list, window: int) -> list:
@@ -160,6 +176,9 @@ def rate_limit(
             )
 
             if not is_allowed:
+                from app.services.observability import get_metrics
+                get_metrics().increment('rate_limit_rejections')
+
                 # Return 429 Too Many Requests with helpful headers
                 response = jsonify({
                     'success': False,

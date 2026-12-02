@@ -111,6 +111,25 @@
   border-top: 1px solid rgba(46, 46, 80, 0.6);
 }
 
+.gf-scan-disclaimer {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 10px 14px;
+  background: rgba(234, 179, 8, 0.07);
+  border: 1px solid rgba(234, 179, 8, 0.3);
+  border-radius: var(--radius-sm);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: #d4a017;
+}
+
+.gf-scan-disclaimer-icon {
+  flex-shrink: 0;
+}
+
 .gf-scan-group {
   display: flex;
   align-items: center;

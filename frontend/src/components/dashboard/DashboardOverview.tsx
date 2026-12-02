@@ -16,7 +16,7 @@ export default function DashboardOverview({ result }: DashboardOverviewProps) {
     <div className="gf-dashboard">
       <div className="gf-dashboard-header">
         <div>
-          <div className="gf-dashboard-title">Scan Results</div>
+          <h1 className="gf-dashboard-title">Scan Results</h1>
           <div className="gf-dashboard-subtitle">
             {result.vulnerabilities_found} vulnerabilities found on{' '}
             <span className="gf-dashboard-url">{result.url}</span>

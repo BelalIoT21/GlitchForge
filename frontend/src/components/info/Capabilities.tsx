@@ -168,7 +168,7 @@ export default function Capabilities() {
           transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
         >
           <div className="gf-cap-label">Detection Engine</div>
-          <div className="gf-cap-section-title">Supported Vulnerability Types</div>
+          <h2 className="gf-cap-section-title">Supported Vulnerability Types</h2>
           <div className="gf-cap-section-subtitle">Active scanning & automated exploit validation</div>
         </motion.div>
         <div className="gf-cap-vulns">
@@ -185,7 +185,7 @@ export default function Capabilities() {
                 {cap.icon}
               </div>
               <div className="gf-cap-vuln-top">
-                <div className="gf-cap-vuln-title">{cap.title}</div>
+                <h3 className="gf-cap-vuln-title">{cap.title}</h3>
                 <span
                   className="gf-cap-vuln-severity"
                   style={{ color: SEVERITY_COLORS[cap.severity], borderColor: SEVERITY_COLORS[cap.severity] }}
@@ -210,7 +210,7 @@ export default function Capabilities() {
           transition={{ delay: 0.2, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
         >
           <div className="gf-cap-label">AI & Reporting</div>
-          <div className="gf-cap-section-title">Platform Capabilities</div>
+          <h2 className="gf-cap-section-title">Platform Capabilities</h2>
           <div className="gf-cap-section-subtitle">ML-powered analysis and reporting</div>
         </motion.div>
         <div className="gf-cap-features">
@@ -218,7 +218,7 @@ export default function Capabilities() {
             <TiltCard key={feat.title} delay={0.25 + i * 0.06} className="gf-cap-feat-card">
               <div className="gf-cap-feat-icon">{feat.icon}</div>
               <div>
-                <div className="gf-cap-feat-title">{feat.title}</div>
+                <h3 className="gf-cap-feat-title">{feat.title}</h3>
                 <div className="gf-cap-feat-desc">{feat.desc}</div>
               </div>
             </TiltCard>

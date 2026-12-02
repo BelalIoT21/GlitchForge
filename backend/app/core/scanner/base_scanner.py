@@ -71,6 +71,9 @@ class BaseScanner(ABC):
         self.timeout = config.get('timeout', 15)
         self.user_agent = config.get('user_agent', 'GlitchForge/2.0')
         self.cookies = config.get('cookies', {})  # Session cookies for authenticated scanning
+        # Shared per-scan circuit breaker (optional) - stops a scan from
+        # sinking its whole budget into one dead/hanging target.
+        self.circuit_breaker = config.get('circuit_breaker')
         self.vulnerabilities = []
         self.request_count = 0
 
@@ -83,6 +86,10 @@ class BaseScanner(ABC):
         allow_redirects: bool = True
     ) -> Optional[requests.Response]:
         """Make HTTP request with error handling and cookie support"""
+        if self.circuit_breaker and not self.circuit_breaker.allow_request(url):
+            self.logger.debug(f"Circuit open for {url} - skipping request")
+            return None
+
         try:
             headers = {'User-Agent': self.user_agent}
             self.request_count += 1
@@ -108,13 +115,19 @@ class BaseScanner(ABC):
                     verify=False
                 )
 
+            if self.circuit_breaker:
+                self.circuit_breaker.record_success(url)
             return response
 
         except requests.Timeout:
             self.logger.debug(f"Request timeout: {url}")
+            if self.circuit_breaker:
+                self.circuit_breaker.record_failure(url)
             return None
         except requests.RequestException as e:
             self.logger.debug(f"Request failed: {str(e)}")
+            if self.circuit_breaker:
+                self.circuit_breaker.record_failure(url)
             return None
 
     def discover_parameters(self, url: str) -> List[str]:

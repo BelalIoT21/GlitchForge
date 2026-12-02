@@ -9,6 +9,7 @@ import './styles/vulnerability.css'
 import './styles/xai.css'
 import './styles/report.css'
 import './styles/info.css'
+import './styles/ownership.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

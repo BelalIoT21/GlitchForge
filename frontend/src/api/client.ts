@@ -1,10 +1,18 @@
 import axios from 'axios'
-import type { HealthStatus, EngineStatus, ScanRequest, ScanResult, QuickScanResult, ScanProgress } from './types'
+import type {
+  HealthStatus, EngineStatus, ScanRequest, ScanResult, QuickScanResult, ScanProgress,
+  OwnershipChallenge, OwnershipVerifyResult, OwnershipStatus,
+} from './types'
 
-const API_BASE = '/api'
+// In dev, relative paths work via Vite's proxy (frontend and backend
+// share an origin). In production the frontend (e.g. Cloudflare Pages)
+// and backend (e.g. Fly.io) are on different origins, so the real
+// backend URL must be baked in at build time via VITE_API_BASE_URL.
+const BACKEND_ORIGIN = import.meta.env.VITE_API_BASE_URL || ''
+const API_BASE = `${BACKEND_ORIGIN}/api`
 
 const api = axios.create({
-  baseURL: '/',
+  baseURL: BACKEND_ORIGIN || '/',
   timeout: 0, // No timeout - let server decide
   headers: { 'Content-Type': 'application/json' },
 })
@@ -32,6 +40,21 @@ export async function runScan(request: ScanRequest): Promise<ScanResult> {
 
 export async function runQuickScan(request: ScanRequest): Promise<QuickScanResult> {
   const { data } = await api.post<QuickScanResult>(`${API_BASE}/quick-scan`, request)
+  return data
+}
+
+export async function getOwnershipStatus(url: string): Promise<OwnershipStatus> {
+  const { data } = await api.get<OwnershipStatus>(`${API_BASE}/ownership/status`, { params: { url } })
+  return data
+}
+
+export async function createOwnershipChallenge(url: string): Promise<OwnershipChallenge> {
+  const { data } = await api.post<OwnershipChallenge>(`${API_BASE}/ownership/challenge`, { url })
+  return data
+}
+
+export async function verifyOwnershipChallenge(url: string): Promise<OwnershipVerifyResult> {
+  const { data } = await api.post<OwnershipVerifyResult>(`${API_BASE}/ownership/verify`, { url })
   return data
 }
 

@@ -1,0 +1,196 @@
+/* ===== Ownership Verification Modal ===== */
+.gf-own-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 8, 16, 0.88);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  backdrop-filter: blur(8px);
+  padding: 20px;
+}
+
+.gf-own-modal {
+  position: relative;
+  background: rgba(22, 22, 40, 0.97);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 28px 32px;
+  max-width: 560px;
+  width: 100%;
+  max-height: 85vh;
+  overflow-y: auto;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(249, 115, 22, 0.06);
+}
+
+.gf-own-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.gf-own-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.gf-own-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.gf-own-close:hover {
+  color: var(--text-primary);
+}
+
+.gf-own-intro {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  margin: 0 0 20px;
+}
+
+.gf-own-loading {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  padding: 20px 0;
+  text-align: center;
+}
+
+.gf-own-methods {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.gf-own-method {
+  background: rgba(18, 18, 34, 0.7);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+}
+
+.gf-own-method-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.gf-own-method-desc {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+  line-height: 1.5;
+}
+
+.gf-own-method-desc code {
+  color: var(--accent);
+}
+
+.gf-own-snippet-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.gf-own-snippet {
+  flex: 1;
+  background: rgba(8, 8, 16, 0.6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.gf-own-error {
+  background: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  border-radius: var(--radius-sm);
+  color: var(--critical);
+  font-size: 0.8rem;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  line-height: 1.5;
+}
+
+.gf-own-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(46, 46, 80, 0.6);
+}
+
+.gf-own-btn {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius);
+  padding: 12px 24px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.18s ease, color 0.2s ease;
+}
+
+.gf-own-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.gf-own-btn-secondary {
+  background: transparent;
+  border-color: var(--border);
+  color: var(--text-secondary);
+}
+
+.gf-own-btn-secondary:hover {
+  border-color: var(--text-muted);
+  color: var(--text-primary);
+}
+
+.gf-own-btn-secondary:active {
+  transform: scale(0.97);
+}
+
+.gf-own-btn-primary {
+  background: rgba(249, 115, 22, 0.1);
+  border-color: rgba(249, 115, 22, 0.45);
+  color: var(--accent);
+}
+
+.gf-own-btn-primary:hover:not(:disabled) {
+  background: rgba(249, 115, 22, 0.16);
+  border-color: var(--accent);
+  color: #ffb07a;
+  box-shadow: 0 0 20px rgba(249, 115, 22, 0.2), 0 4px 14px rgba(249, 115, 22, 0.1);
+  transform: translateY(-1px);
+}
+
+.gf-own-btn-primary:active:not(:disabled) {
+  transform: scale(0.97);
+  box-shadow: none;
+}

@@ -21,7 +21,11 @@ class URLCrawler:
     - Limits crawl depth to avoid infinite loops
     - Identifies pages with parameters (likely vulnerable)
     - Special handling for known vulnerable apps (DVWA, etc.)
+    - Never visits logout-like endpoints (would kill the session for
+      the rest of the crawl and scan)
     """
+
+    _LOGOUT_PATTERN = re.compile(r'log[\-_]?out|sign[\-_]?out|log[\-_]?off', re.IGNORECASE)
 
     def __init__(self, config: Dict = None):
         self.config = config or {}
@@ -31,6 +35,7 @@ class URLCrawler:
         self.cookies = self.config.get('cookies', {})
         self.max_depth = self.config.get('max_depth', 3)
         self.max_urls = self.config.get('max_urls', 50)
+        self.circuit_breaker = self.config.get('circuit_breaker')
 
         self.visited: Set[str] = set()
         self.discovered: Set[str] = set()
@@ -198,6 +203,16 @@ class URLCrawler:
         if any(parsed.path.lower().endswith(ext) for ext in skip_extensions):
             return
 
+        # Never visit logout-like endpoints. Many apps (DVWA included)
+        # destroy the session server-side on GET to one of these, which
+        # would silently de-authenticate every request for the rest of
+        # this crawl AND the scanning phase that follows - even though
+        # we're passing the same session cookie on every request, the
+        # cookie now points at a dead session.
+        if self._LOGOUT_PATTERN.search(parsed.path):
+            self.logger.debug(f"Skipping logout-like endpoint: {url}")
+            return
+
         self.visited.add(url)
 
         # Fetch page
@@ -226,7 +241,11 @@ class URLCrawler:
                     full_url = urljoin(url, action)
                     # Add form URL directly as scannable
                     normalized = self._normalize_url(full_url)
-                    if normalized and urlparse(normalized).netloc == self.base_domain:
+                    if (
+                        normalized
+                        and urlparse(normalized).netloc == self.base_domain
+                        and not self._LOGOUT_PATTERN.search(urlparse(normalized).path)
+                    ):
                         self.discovered.add(normalized)
 
         except Exception as e:
@@ -234,6 +253,10 @@ class URLCrawler:
 
     def _make_request(self, url: str) -> Optional[requests.Response]:
         """Make HTTP request with error handling"""
+        if self.circuit_breaker and not self.circuit_breaker.allow_request(url):
+            self.logger.debug(f"Circuit open for {url} - skipping request")
+            return None
+
         try:
             self.request_count += 1
             response = requests.get(
@@ -244,9 +267,13 @@ class URLCrawler:
                 allow_redirects=True,
                 verify=False
             )
+            if self.circuit_breaker:
+                self.circuit_breaker.record_success(url)
             return response
         except Exception as e:
             self.logger.debug(f"Request failed for {url}: {e}")
+            if self.circuit_breaker:
+                self.circuit_breaker.record_failure(url)
             return None
 
     def _normalize_url(self, url: str) -> Optional[str]:

@@ -9,6 +9,8 @@ from flask import Blueprint, jsonify
 
 from app.services.engine import get_engine
 from app.security.rate_limiter import rate_limit
+from app.services.observability import get_metrics
+from app.services.scan_cache import get_scan_cache
 
 health_bp = Blueprint('health', __name__)
 
@@ -59,4 +61,22 @@ def status():
             'input_validation': 'enabled',
             'authentication': 'optional'
         }
+    }), 200
+
+
+@health_bp.route('/api/metrics', methods=['GET'])
+@rate_limit(limit_type='ip')  # 60 requests per minute
+def metrics():
+    """
+    Operational metrics - request/scan volume, cache effectiveness,
+    circuit breaker trips, rate limit rejections.
+
+    GET /api/metrics
+
+    Rate limit: 60 requests per minute per IP
+    """
+    return jsonify({
+        'success': True,
+        **get_metrics().snapshot(),
+        'scan_cache': get_scan_cache().stats(),
     }), 200

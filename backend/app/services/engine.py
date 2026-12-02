@@ -65,6 +65,8 @@ from app.core.xai.lime_explainer import LIMEExplainer
 
 # Utilities
 from app.utils.logger import get_logger
+from app.security.circuit_breaker import new_circuit_breaker
+from app.services.observability import get_metrics
 
 # Config
 from app.config import SCANNER_CONFIG, X_TRAIN_PATH, PROCESSED_DATA_DIR
@@ -337,7 +339,8 @@ University of East London - BSc Computer Science
         self,
         url: str,
         scan_types: List[str] = ['sql', 'xss', 'csrf'],
-        cookies: Dict[str, str] = None
+        cookies: Dict[str, str] = None,
+        circuit_breaker=None
     ) -> List[VulnerabilityResult]:
         """
         Full vulnerability scan using all payloads from config
@@ -346,6 +349,7 @@ University of East London - BSc Computer Science
             url: Target URL
             scan_types: Types of scans to run
             cookies: Session cookies for authenticated scanning (e.g., DVWA)
+            circuit_breaker: Shared per-request CircuitBreaker (optional)
 
         Returns:
             List of vulnerabilities found
@@ -353,6 +357,8 @@ University of East London - BSc Computer Science
         config = {**SCANNER_CONFIG}
         if cookies:
             config['cookies'] = cookies
+        if circuit_breaker:
+            config['circuit_breaker'] = circuit_breaker
         scanner = GlitchForgeScanner(config)
 
         try:
@@ -665,10 +671,12 @@ University of East London - BSc Computer Science
             Complete results dictionary with explanations
         """
         start_time = time.time()
+        circuit_breaker = new_circuit_breaker()
 
         # Stage 1: Full Scan (all payloads)
         self.logger.info(f"Scanning {url}...")
-        vulnerabilities = self.full_scan(url, scan_types, cookies)
+        vulnerabilities = self.full_scan(url, scan_types, cookies, circuit_breaker=circuit_breaker)
+        get_metrics().increment('circuit_breaker_trips', circuit_breaker.trip_count)
         scan_time = time.time() - start_time
 
         if not vulnerabilities:
@@ -682,7 +690,7 @@ University of East London - BSc Computer Science
 
         # Stage 1.5: Pentest Validation
         pentest_start = time.time()
-        pentest_config = {**SCANNER_CONFIG}
+        pentest_config = {**SCANNER_CONFIG, 'circuit_breaker': circuit_breaker}
         if cookies:
             pentest_config['cookies'] = cookies
         orchestrator = PentestOrchestrator(pentest_config)
@@ -791,9 +799,10 @@ University of East London - BSc Computer Science
             Complete results dictionary with all vulnerabilities
         """
         start_time = time.time()
+        circuit_breaker = new_circuit_breaker()
 
         # Configure scanner with cookies
-        config = {**SCANNER_CONFIG}
+        config = {**SCANNER_CONFIG, 'circuit_breaker': circuit_breaker}
         if cookies:
             config['cookies'] = cookies
 
@@ -803,6 +812,7 @@ University of East London - BSc Computer Science
         self.logger.info(f"Site scan: {base_url} (max {max_urls} URLs)")
         scanner.scan_site(base_url, scan_types, max_urls)
         vulnerabilities = scanner.all_results
+        get_metrics().increment('circuit_breaker_trips', circuit_breaker.trip_count)
         scan_time = time.time() - start_time
 
         if not vulnerabilities:
@@ -818,7 +828,7 @@ University of East London - BSc Computer Science
 
         # Stage 1.5: Pentest Validation
         pentest_start = time.time()
-        pentest_config = {**SCANNER_CONFIG}
+        pentest_config = {**SCANNER_CONFIG, 'circuit_breaker': circuit_breaker}
         if cookies:
             pentest_config['cookies'] = cookies
         orchestrator = PentestOrchestrator(pentest_config)
@@ -1135,6 +1145,7 @@ University of East London - BSc Computer Science
 
         pm = get_progress_manager()
         start_time = time.time()
+        circuit_breaker = new_circuit_breaker()
 
         # Phase: Scanning
         pm.set_phase(scan_id, ScanPhase.SCANNING,
@@ -1143,7 +1154,7 @@ University of East London - BSc Computer Science
                      current_url_index=1)
 
         # Configure scanner
-        config = {**SCANNER_CONFIG}
+        config = {**SCANNER_CONFIG, 'circuit_breaker': circuit_breaker}
         if cookies:
             config['cookies'] = cookies
         scanner = GlitchForgeScanner(config)
@@ -1157,6 +1168,7 @@ University of East London - BSc Computer Science
             all_vulnerabilities.extend(scanner.all_results)
 
         vulnerabilities = all_vulnerabilities
+        get_metrics().increment('circuit_breaker_trips', circuit_breaker.trip_count)
         scan_time = time.time() - start_time
         raw_count = len(vulnerabilities)
 
@@ -1221,7 +1233,7 @@ University of East London - BSc Computer Science
                      pentest_total=len(vulnerabilities))
 
         pentest_start = time.time()
-        pentest_config = {**SCANNER_CONFIG}
+        pentest_config = {**SCANNER_CONFIG, 'circuit_breaker': circuit_breaker}
         if cookies:
             pentest_config['cookies'] = cookies
         orchestrator = PentestOrchestrator(pentest_config)
@@ -1350,16 +1362,21 @@ University of East London - BSc Computer Science
 
         pm = get_progress_manager()
         start_time = time.time()
+        circuit_breaker = new_circuit_breaker()
 
         # Phase: Crawling
         pm.set_phase(scan_id, ScanPhase.CRAWLING)
 
-        config = {**SCANNER_CONFIG}
+        config = {**SCANNER_CONFIG, 'circuit_breaker': circuit_breaker}
         if cookies:
             config['cookies'] = cookies
 
         # Crawl to discover URLs
-        crawler_config = {'timeout': config.get('timeout', 10), 'cookies': cookies}
+        crawler_config = {
+            'timeout': config.get('timeout', 10),
+            'cookies': cookies,
+            'circuit_breaker': circuit_breaker,
+        }
         crawler = URLCrawler(crawler_config)
         discovered_urls = crawler.crawl(base_url)
 
@@ -1395,6 +1412,7 @@ University of East London - BSc Computer Science
             pm.update(scan_id, vulns_found=len(all_vulns))
 
         vulnerabilities = all_vulns
+        get_metrics().increment('circuit_breaker_trips', circuit_breaker.trip_count)
         scan_time = time.time() - start_time
         raw_count = len(vulnerabilities)
 
@@ -1461,7 +1479,7 @@ University of East London - BSc Computer Science
                      pentest_total=len(vulnerabilities))
 
         pentest_start = time.time()
-        pentest_config = {**SCANNER_CONFIG}
+        pentest_config = {**SCANNER_CONFIG, 'circuit_breaker': circuit_breaker}
         if cookies:
             pentest_config['cookies'] = cookies
         orchestrator = PentestOrchestrator(pentest_config)

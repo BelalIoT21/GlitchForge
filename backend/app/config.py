@@ -102,8 +102,12 @@ SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret-key-change-in-production")
 # Logging (console only, no file logging)
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
 
-# CORS origins for React frontend
-CORS_ORIGINS = ["http://localhost:3000", "http://localhost:3001"]
+# CORS origins for the React frontend. Local dev origins always allowed;
+# add production frontend origin(s) via FRONTEND_ORIGINS (comma-separated,
+# e.g. "https://glitchforge.pages.dev") once deployed.
+CORS_ORIGINS = ["http://localhost:3000", "http://localhost:3001", "http://localhost:5173"] + [
+    origin.strip() for origin in os.getenv("FRONTEND_ORIGINS", "").split(",") if origin.strip()
+]
 
 # XAI settings
 SHAP_BACKGROUND_SAMPLES = 100
@@ -118,6 +122,28 @@ VALIDATION_SIZE = 0.15
 # Scanner target URLs
 DVWA_URL = os.getenv("DVWA_URL", "http://localhost/dvwa")
 WEBGOAT_URL = os.getenv("WEBGOAT_URL", "http://localhost:8080/WebGoat")
+
+# Primary application database (users, subscriptions, credits).
+# SQLite for now - no deployment/scale need yet to justify Postgres;
+# SQLAlchemy makes that swap a config change later, not a rewrite.
+DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{DATA_DIR / 'app.db'}")
+
+# Stripe (payments). Left unset by default - routes that need Stripe
+# check for this and return a clear "not configured" error rather than
+# crashing, so the rest of the app works before Stripe is set up.
+STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY")
+STRIPE_PUBLISHABLE_KEY = os.getenv("STRIPE_PUBLISHABLE_KEY")
+STRIPE_WEBHOOK_SECRET = os.getenv("STRIPE_WEBHOOK_SECRET")
+# Price IDs created in the Stripe Dashboard for each purchasable item.
+STRIPE_PRICE_PRO_MONTHLY = os.getenv("STRIPE_PRICE_PRO_MONTHLY")
+STRIPE_PRICE_CREDITS_10 = os.getenv("STRIPE_PRICE_CREDITS_10")
+STRIPE_PRICE_CREDITS_50 = os.getenv("STRIPE_PRICE_CREDITS_50")
+
+# Whether scans actually require an active subscription or spare
+# credits. Left OFF by default so scanning keeps working for free
+# during development; flip on only once Stripe is configured and
+# pricing is ready to go live.
+REQUIRE_PAYMENT = os.getenv("REQUIRE_PAYMENT", "false").lower() == "true"
 
 
 class Config:

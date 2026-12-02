@@ -26,7 +26,7 @@ export default function SeverityBreakdown({ riskLevels, total }: SeverityBreakdo
 
   return (
     <div className="gf-severity">
-      <div className="gf-severity-title">Severity Distribution</div>
+      <h2 className="gf-severity-title">Severity Distribution</h2>
 
       <div className="gf-severity-bar">
         {segments.map(seg => (

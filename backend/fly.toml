@@ -1,0 +1,41 @@
+# Fly.io app config for the GlitchForge backend.
+# First deploy: `fly launch` from this directory (creates the app + this
+# file interactively) or `fly deploy` if the app already exists.
+#
+# app name is deliberately left blank here - `fly launch` fills it in
+# (names must be globally unique across all Fly users).
+app = ""
+primary_region = "iad"  # change to whichever region is closest to your users
+
+[build]
+
+[env]
+  REQUIRE_OWNERSHIP_VERIFICATION = "true"
+  REQUIRE_PAYMENT = "false"
+  FLASK_ENV = "production"
+  # Set FRONTEND_ORIGINS, SECRET_KEY, NVD_API_KEY, STRIPE_* etc. as
+  # secrets instead (never in this file): `fly secrets set KEY=value`
+
+[[mounts]]
+  # Persists backend/data/ (SQLite: ownership verification + accounts)
+  # across deploys and restarts - without this, both reset every deploy.
+  source = "glitchforge_data"
+  destination = "/app/data"
+
+[http_service]
+  internal_port = 5000
+  force_https = true
+  auto_stop_machines = "stop"   # scale to ~zero cost when idle
+  auto_start_machines = true    # wake on the next request
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    grace_period = "30s"
+    interval = "15s"
+    method = "GET"
+    timeout = "5s"
+    path = "/health"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "1024mb"

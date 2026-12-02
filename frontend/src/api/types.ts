@@ -75,6 +75,7 @@ export interface PentestEvidence {
   extracted_data: string[]
   impact_description: string
   reproduction_steps: string[]
+  performs_state_change: boolean
 }
 
 export interface PentestResult {
@@ -152,6 +153,45 @@ export interface QuickScanResult {
   url: string
   vulnerabilities_found: number
   vulnerabilities: QuickScanVuln[]
+}
+
+export interface OwnershipMethod {
+  description: string
+  snippet?: string
+  url?: string
+  content?: string
+  host?: string
+  type?: string
+  value?: string
+}
+
+export interface OwnershipChallenge {
+  success: boolean
+  hostname: string
+  token: string
+  expires_at: number
+  methods: {
+    meta_tag?: OwnershipMethod
+    well_known_file?: OwnershipMethod
+    dns_txt?: OwnershipMethod
+  }
+}
+
+export interface OwnershipVerifyResult {
+  success: boolean
+  verified: boolean
+  method?: string
+  expires_at?: number
+  error?: string
+  message?: string
+}
+
+export interface OwnershipStatus {
+  hostname: string
+  verified: boolean
+  verified_at?: number
+  expires_at?: number
+  method?: string
 }
 
 export interface ScanProgress {

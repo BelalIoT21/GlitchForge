@@ -18,6 +18,9 @@ Flask
 Flask-SQLAlchemy
 Flask-CORS
 
+# Payments
+stripe
+
 # Production WSGI Server
 gunicorn
 waitress
@@ -26,6 +29,7 @@ waitress
 requests
 beautifulsoup4
 urllib3
+dnspython
 
 # Testing
 pytest

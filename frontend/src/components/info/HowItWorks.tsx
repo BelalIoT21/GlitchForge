@@ -101,7 +101,7 @@ export default function HowItWorks() {
         transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
       >
         <div className="gf-hiw-label">Simple Process</div>
-        <div className="gf-hiw-title">How GlitchForge Works</div>
+        <h2 className="gf-hiw-title">How GlitchForge Works</h2>
         <div className="gf-hiw-subtitle">
           ML-powered vulnerability detection, pentesting & explainable AI
         </div>
@@ -112,7 +112,7 @@ export default function HowItWorks() {
           <TiltCard key={step.num} delay={0.1 + i * 0.08}>
             <div className="gf-hiw-card-icon">{step.icon}</div>
             <div className="gf-hiw-card-num">{step.num}</div>
-            <div className="gf-hiw-card-title">{step.title}</div>
+            <h3 className="gf-hiw-card-title">{step.title}</h3>
             <div className="gf-hiw-card-desc">{step.desc}</div>
           </TiltCard>
         ))}
